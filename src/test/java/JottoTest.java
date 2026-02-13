@@ -90,7 +90,7 @@ class JottoTest {
   }
 
   @BeforeEach
-  void preTestSetup() {
+  void preTestSetup() throws IOException {
     jotto = new Jotto(TEST_GOOD_TXT);
   }
 
@@ -100,7 +100,7 @@ class JottoTest {
   }
 
   @Test
-  void readWords() {
+  void readWords() throws IOException {
     ArrayList<String> readWordResults;
     readWordResults = jotto.readWords();
     assertNotNull(readWordResults);
@@ -131,7 +131,7 @@ class JottoTest {
   }
 
   @Test
-  void showPlayerGuesses() {
+  void showPlayerGuesses() throws IOException {
     assertTrue(jotto.showPlayerGuesses().isEmpty());
     Random random = new Random();
     String wordToGuess = GOOD_WORDS.get(random.nextInt(GOOD_WORDS.size()));

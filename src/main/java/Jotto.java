@@ -3,7 +3,9 @@ import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Random;
 import java.util.Scanner;
+
 
 public class Jotto {
     private final int WORD_SIZE = 5;
@@ -16,12 +18,32 @@ public class Jotto {
     private final boolean DEBUG = true;
 
     public Jotto(String filename) throws IOException {
+        this.playerGuesses = new ArrayList<>();
+        this.playWords = new ArrayList<>();
+        this.wordList = new ArrayList<>();
+        this.score = 0;
         this.filename = filename;
         readWords();
     }
 
     public boolean pickWord() {
-        return false;
+
+        if(playWords.size() == wordList.size()) {
+            System.out.println("You've guessed them all!");
+            return false;
+        }
+        Random rand = new Random();
+        String randString;
+        do {
+            randString = wordList.get(rand.nextInt(wordList.size()));
+        } while (playWords.contains(randString));
+
+        currentWord = randString;
+        playWords.add(randString);
+        if(DEBUG) {
+            System.out.println("DEBUG: current word: " + currentWord);
+        }
+        return true;
     }
 
     public String showWordList() {
@@ -59,13 +81,20 @@ public class Jotto {
     }
 
     public void playerGuessScores(ArrayList<String> playerGuesses) {
+        System.out.println("Guess\t\tScore");
+        for(int i = 0; i < playerGuesses.size(); i++) {
+            String guess = playerGuesses.get(i);
+            int score = getLetterCount(guess);
+            System.out.println(guess + "\t\t" + score);
+        }
+        System.out.println();
     }
 
     public void setCurrentWord(String input) {
         currentWord = input;
     }
 
-    public ArrayList<String> readWords() throws IOException {
+    public ArrayList<String> readWords() {
         try {
             FileReader fr = new FileReader(filename);
             Scanner fs = new Scanner(fr);
@@ -106,11 +135,54 @@ public class Jotto {
     }
 
     public int guess() {
-        return 0;
+        ArrayList<String> currentGuesses = new ArrayList<>();
+        Scanner scan = new Scanner(System.in);
+        int letterCount = 0;
+        int score = WORD_SIZE + 1;
+        String wordGuess;
+
+        while (true) {
+            System.out.println("Current Score: " + score);
+            System.out.print("What is your guess (q to quit):");
+            wordGuess = scan.nextLine().trim().toLowerCase();
+
+            if (wordGuess.equals("q")) {
+                score = Math.min(0, score);
+                break;
+            }
+
+            if (wordGuess.length() != WORD_SIZE) {
+                System.out.println("Your guess is " + wordGuess.length() + " letters long. It should be " + WORD_SIZE + " letters long.");
+                continue;
+            }
+
+            if (currentGuesses.contains(wordGuess)) {
+                System.out.println("You already guessed that!");
+                continue;
+            }
+
+            addPlayerGuess(wordGuess);
+            currentGuesses.add(wordGuess);
+
+            if (wordGuess.equals(currentWord)) {
+                System.out.println("DINGDINGDING!!! the word was " + currentWord);
+                playerGuessScores(currentGuesses);
+                return score;
+            }
+
+            letterCount = getLetterCount(wordGuess);
+            System.out.println(wordGuess + " has a Jotto score of " + letterCount);
+
+            playerGuessScores(currentGuesses);
+            score--;
+        }
+
+        playerGuessScores(currentGuesses);
+        return score;
     }
 
     public ArrayList<String> getPlayedWords() {
-        return null;
+        return playWords;
     }
 
     public String getCurrentWord() {
@@ -118,14 +190,37 @@ public class Jotto {
     }
 
     public int getLetterCount(String wordGuess) {
-        int count;
+        int count = 0;
         if (wordGuess.equals(currentWord)) {
-            return 5;
+            return WORD_SIZE;
         }
+        boolean [] usedLetters = new boolean[WORD_SIZE];
+
+        for(int i = 0; i < WORD_SIZE; i++) {
+            String letterFromGuess = wordGuess.substring(i, i + 1);
+
+            for(int k = 0; k < WORD_SIZE; k++) {
+                String letterFromWord = currentWord.substring(k, k + 1);
+                if(! usedLetters[k] && letterFromGuess.equals(letterFromWord)) {
+                    usedLetters[k] = true;
+                    count++;
+                    break;
+                }
+            }
+        }
+        return count;
     }
 
     public String showPlayedWords() {
-        return null;
+        if(playWords == null) {
+           return "No words played";
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append("Current list of played words:\n");
+        for(int i = 0; i < playWords.size(); i++) {
+            sb.append(playWords.get(i) + "\n");
+        }
+        return sb.toString();
     }
 
     public boolean addPlayerGuess(String wordGuess) {
@@ -144,6 +239,21 @@ public class Jotto {
     }
 
     public void updateWordList() throws IOException {
-        FileWriter fw = new FileWriter(filename);
+        for(int i = 0; i < playerGuesses.size(); i++) {
+            String guess = playerGuesses.get(i);
+            if(! wordList.contains(guess)) {
+                wordList.add(guess);
+            }
+        }
+        try {
+            FileWriter fw = new FileWriter(filename);
+
+            for(int i = 0; i < wordList.size(); i++) {
+                fw.write(wordList.get(i) + "\n");
+            }
+            fw.close();
+        } catch (IOException e) {
+            System.out.println("Couldn't write to " + filename);
+        }
     }
 }
